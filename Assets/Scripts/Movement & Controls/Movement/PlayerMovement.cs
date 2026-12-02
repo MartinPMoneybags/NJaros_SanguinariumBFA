@@ -34,6 +34,11 @@ public class PlayerMovement : MonoBehaviour
 
     Rigidbody rb;
 
+    [Header("Stairs")]
+    [SerializeField] private float maxStepheight = 0.4f;
+    [SerializeField] private float stepCheckDistance = 0.6f;
+    [SerializeField] private float stepSmooth = 0.1f;
+
     private void Start()
     { 
         rb = GetComponent<Rigidbody>();
@@ -61,6 +66,7 @@ public class PlayerMovement : MonoBehaviour
     private void FixedUpdate()
     {
         MovePlayer();
+        StepClimb();
     }
 
     private void MyInput()
@@ -113,6 +119,23 @@ public class PlayerMovement : MonoBehaviour
             moveSpeed = walkSpeed;
             transform.localScale = new Vector3(transform.localScale.x, startYScale, transform.localScale.z);
             playerCam.SetCrouchHeight(standCamHeight);
+        }
+    }
+
+    private void StepClimb()
+    {
+        if (!grounded || moveDirection.sqrMagnitude < 0.01f)
+            return;
+
+        Vector3 dir = moveDirection.normalized;
+        Vector3 feet = transform.position + Vector3.down * (playerHeight * 0.5f - 0.05f);
+
+        // something low in front of us...
+        if (Physics.Raycast(feet, dir, stepCheckDistance, whatIsGround))
+        {
+            // ...but open space at step height, so it's a step and not a wall
+            if (!Physics.Raycast(feet + Vector3.up * maxStepheight, dir, stepCheckDistance, whatIsGround))
+                rb.position += Vector3.up * stepSmooth;
         }
     }
 }
