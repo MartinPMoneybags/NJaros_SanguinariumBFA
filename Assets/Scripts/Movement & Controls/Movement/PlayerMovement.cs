@@ -1,6 +1,7 @@
 using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
 
 public class PlayerMovement : MonoBehaviour
 {
@@ -33,16 +34,27 @@ public class PlayerMovement : MonoBehaviour
     Vector3 moveDirection;
 
     Rigidbody rb;
+    private CapsuleCollider capsule;
+    private bool wasGrounded;
 
     [Header("Stairs")]
     [SerializeField] private float maxStepheight = 0.4f;
     [SerializeField] private float stepCheckDistance = 0.6f;
     [SerializeField] private float stepSmooth = 0.1f;
 
+    [Header("Jumping")]
+    public float jumpForce;
+    public float jumpCooldown;
+    public float airMultiplier;
+    public float fallGravityMultiplier = 2.5f;
+    private bool readyToJump = true;
+
     private void Start()
     { 
         rb = GetComponent<Rigidbody>();
         rb.freezeRotation = true;
+
+        capsule = GetComponentInChildren<CapsuleCollider>();
 
         startYScale = transform.localScale.y;
     }
@@ -50,7 +62,13 @@ public class PlayerMovement : MonoBehaviour
     private void Update()
     {
         // ground check
-        grounded = Physics.Raycast(transform.position, Vector3.down, playerHeight * 0.5f + 0.2f, whatIsGround);
+        Bounds b = capsule.bounds;
+        grounded = Physics.Raycast(b.center, Vector3.down, out RaycastHit groundHit, b.extents.y +0.1f, whatIsGround, QueryTriggerInteraction.Ignore);
+        if (grounded != wasGrounded)
+        {
+            Debug.Log("grounded: " + grounded + (grounded ? " on " + groundHit.collider.name : ""));
+            wasGrounded = grounded;
+        }
 
         MyInput();
         SpeedControl();
@@ -67,6 +85,7 @@ public class PlayerMovement : MonoBehaviour
     {
         MovePlayer();
         StepClimb();
+        ApplyExtraGravity();
     }
 
     private void MyInput()
@@ -75,6 +94,13 @@ public class PlayerMovement : MonoBehaviour
 
         horizontalInput = (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f);
         verticalInput = (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f);
+
+        if (keyboard.spaceKey.wasPressedThisFrame && readyToJump && grounded && !keyboard.leftCtrlKey.isPressed)
+        {
+            readyToJump = false;
+            Jump();
+            Invoke(nameof(ResetJump), jumpCooldown);
+        }
     }
 
     private void MovePlayer()
@@ -82,7 +108,8 @@ public class PlayerMovement : MonoBehaviour
         // calculate movement direction
         moveDirection = orientation.forward * verticalInput + orientation.right * horizontalInput;
 
-        rb.AddForce(moveDirection.normalized * moveSpeed * 10f, ForceMode.Force);
+        float multiplier = grounded ? 10f : 10f * airMultiplier;
+        rb.AddForce(moveDirection.normalized * moveSpeed * multiplier, ForceMode.Force);
     }
 
     private void SpeedControl()
@@ -137,5 +164,23 @@ public class PlayerMovement : MonoBehaviour
             if (!Physics.Raycast(feet + Vector3.up * maxStepheight, dir, stepCheckDistance, whatIsGround))
                 rb.position += Vector3.up * stepSmooth;
         }
+    }
+
+    private void Jump()
+    {
+        // reset verticle velocity so every jump is the same height
+        rb.linearVelocity = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        rb.AddForce(transform.up * jumpForce, ForceMode.Impulse);
+    }
+
+    private void ResetJump()
+    {
+        readyToJump = true;
+    }
+
+    private void ApplyExtraGravity()
+    {
+        if (!grounded && rb.linearVelocity.y < 0f)
+            rb.AddForce(Physics.gravity * (fallGravityMultiplier - 1f), ForceMode.Acceleration);
     }
 }

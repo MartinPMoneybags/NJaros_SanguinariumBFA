@@ -20,7 +20,7 @@ RenderSettings:
   m_FogDensity: 0.05
   m_LinearFogStart: 0
   m_LinearFogEnd: 300
-  m_AmbientSkyColor: {r: 0.64779866, g: 0.6335389, b: 0.6335389, a: 1}
+  m_AmbientSkyColor: {r: 0, g: 0, b: 0, a: 1}
   m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
   m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
   m_AmbientIntensity: 1
@@ -43521,6 +43521,10 @@ MonoBehaviour:
   maxStepheight: 0.4
   stepCheckDistance: 0.6
   stepSmooth: 0.1
+  jumpForce: 6
+  jumpCooldown: 0.25
+  airMultiplier: 0.4
+  fallGravityMultiplier: 2.5
 --- !u!114 &954462942
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -71836,7 +71840,7 @@ CapsuleCollider:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1342200309}
-  m_Material: {fileID: 0}
+  m_Material: {fileID: 13400000, guid: 7f3e3c14898c0174d9fd88ec5a4bc7d6, type: 2}
   m_IncludeLayers:
     serializedVersion: 2
     m_Bits: 0
